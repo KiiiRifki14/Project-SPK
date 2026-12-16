@@ -45,7 +45,7 @@
                     </div>
                     <div class="flex items-start gap-2.5">
                         <x-icon name="shield-check" class="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-                        <span>Kontrol Hak Akses Superadmin & Panitia Seleksi</span>
+                        <span>Kontrol Hak Akses Admin, Panitia & Kepala BPS</span>
                     </div>
                     <div class="flex items-start gap-2.5">
                         <x-icon name="printer" class="w-4 h-4 text-amber-300 flex-shrink-0 mt-0.5" />
@@ -65,7 +65,7 @@
             <div class="mb-6">
                 <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Masuk ke Panel Seleksi</h2>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                    Gunakan akun panitia BPS Subang atau pilih salah satu akun uji coba di bawah.
+                    Gunakan akun resmi BPS Subang atau pilih salah satu akun uji coba 3 peran di bawah.
                 </p>
             </div>
 
@@ -138,21 +138,21 @@
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Akun Uji Coba RBAC (Klik untuk Mengisi)
                 </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <button
                         type="button"
-                        onclick="fillAccount('superadmin@bpssubang.go.id', 'password')"
+                        onclick="fillAccount('admin@bpssubang.go.id', 'password')"
                         class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-emerald-50/70 hover:border-emerald-300 text-left transition-colors focus-ring group"
                     >
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-1.5">
                             <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
                                 <x-icon name="shield-check" class="w-3.5 h-3.5 text-emerald-600" />
-                                Superadmin BPS
+                                Admin BPS
                             </span>
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Penuh</span>
                         </div>
-                        <p class="text-[11px] font-mono text-slate-600 mt-1 truncate">superadmin@bpssubang.go.id</p>
-                        <p class="text-[10.5px] text-slate-500 mt-0.5">Ubah bobot, edit SK & kop, reset</p>
+                        <p class="text-[11px] font-mono text-slate-600 mt-1 truncate">admin@bpssubang.go.id</p>
+                        <p class="text-[10.5px] text-slate-500 mt-0.5">Bobot, pelamar, SK, reset</p>
                     </button>
 
                     <button
@@ -160,15 +160,31 @@
                         onclick="fillAccount('panitia@bpssubang.go.id', 'password')"
                         class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-blue-50/70 hover:border-blue-300 text-left transition-colors focus-ring group"
                     >
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between gap-1.5">
                             <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
                                 <x-icon name="user-check" class="w-3.5 h-3.5 text-bps-blue" />
-                                Panitia Seleksi
+                                Panitia
                             </span>
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-bps-navy">Terbatas</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-bps-navy">Operasional</span>
                         </div>
                         <p class="text-[11px] font-mono text-slate-600 mt-1 truncate">panitia@bpssubang.go.id</p>
-                        <p class="text-[10.5px] text-slate-500 mt-0.5">Kelola pelamar, audit SAW, cetak</p>
+                        <p class="text-[10.5px] text-slate-500 mt-0.5">Pelamar, kuota, audit SAW</p>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="fillAccount('kepala@bpssubang.go.id', 'password')"
+                        class="p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-amber-50/70 hover:border-amber-300 text-left transition-colors focus-ring group"
+                    >
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                                <x-icon name="award" class="w-3.5 h-3.5 text-amber-600" />
+                                Kepala BPS
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">Pengesah</span>
+                        </div>
+                        <p class="text-[11px] font-mono text-slate-600 mt-1 truncate">kepala@bpssubang.go.id</p>
+                        <p class="text-[10.5px] text-slate-500 mt-0.5">Tinjau hasil & sahkan SK</p>
                     </button>
                 </div>
             </div>

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Pelamar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -59,7 +61,7 @@ class PelamarController extends Controller
 
     public function update(Request $request, Pelamar $pelamar): RedirectResponse
     {
-        $data = $this->validatePelamar($request);
+        $data = $this->validatePelamar($request, $pelamar);
         $pelamar->update($data);
 
         return redirect()->route('pelamar.index')->with('alert', [
@@ -102,21 +104,25 @@ class PelamarController extends Controller
         ];
 
         $sheet->fromArray($headers, null, 'A1');
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
 
         foreach ($pelamars as $idx => $p) {
-            $sheet->fromArray([
-                $idx + 1,
-                (string) $p->nik,
-                $p->nama,
-                $p->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan',
-                $p->no_hp ?: '-',
-                $p->kecamatan,
-                $p->c4_mentah,
-                $p->c1_mentah,
-                $p->c2_mentah,
-                $p->c3_mentah,
-                $p->c5_mentah,
-            ], null, 'A'.($idx + 2));
+            $rowNum = $idx + 2;
+            $sheet->setCellValue("A{$rowNum}", $idx + 1);
+            $sheet->setCellValueExplicit("B{$rowNum}", (string) $p->nik, DataType::TYPE_STRING);
+            $sheet->setCellValue("C{$rowNum}", $p->nama);
+            $sheet->setCellValue("D{$rowNum}", $p->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan');
+            $sheet->setCellValueExplicit("E{$rowNum}", (string) ($p->no_hp ?: '-'), DataType::TYPE_STRING);
+            $sheet->setCellValue("F{$rowNum}", $p->kecamatan);
+            $sheet->setCellValue("G{$rowNum}", $p->c4_mentah);
+            $sheet->setCellValue("H{$rowNum}", $p->c1_mentah);
+            $sheet->setCellValue("I{$rowNum}", $p->c2_mentah);
+            $sheet->setCellValue("J{$rowNum}", $p->c3_mentah);
+            $sheet->setCellValue("K{$rowNum}", $p->c5_mentah);
+        }
+
+        foreach (range('A', 'K') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
         $filename = 'Data_Pelamar_Mitra_BPS_Subang_'.now()->format('Y-m-d').'.xlsx';
@@ -125,6 +131,52 @@ class PelamarController extends Controller
             $writer = new Xlsx($spreadsheet);
             $writer->save('php://output');
         }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function downloadTemplate(): StreamedResponse
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Template Pelamar BPS');
+
+        $headers = [
+            'NIK',
+            'Nama Lengkap',
+            'Jenis Kelamin',
+            'Nomor HP',
+            'Kecamatan',
+            'Pendidikan Terakhir',
+            'C1 (Nilai Ujian)',
+            'C2 (Riwayat Survei)',
+            'C3 (Skor CAPI)',
+            'C5 (Jarak Wilayah KM)',
+        ];
+
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+
+        // Baris contoh siap pakai agar format 16 digit NIK & kategori C4 jelas
+        $sheet->setCellValueExplicit('A2', '3213011205980099', DataType::TYPE_STRING);
+        $sheet->setCellValue('B2', 'Contoh Pelamar Subang');
+        $sheet->setCellValue('C2', 'Laki-laki');
+        $sheet->setCellValueExplicit('D2', '081234567890', DataType::TYPE_STRING);
+        $sheet->setCellValue('E2', 'Subang Kota');
+        $sheet->setCellValue('F2', 'S1');
+        $sheet->setCellValue('G2', 86.5);
+        $sheet->setCellValue('H2', 3);
+        $sheet->setCellValue('I2', 90);
+        $sheet->setCellValue('J2', 2.5);
+
+        foreach (range('A', 'J') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($spreadsheet): void {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, 'Template_Import_Pelamar_BPS_Subang.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
@@ -151,6 +203,7 @@ class PelamarController extends Controller
 
             $headers = array_map(fn ($h) => strtolower(trim((string) $h)), $rows[0]);
             $importedCount = 0;
+            $skippedCount = 0;
 
             foreach (array_slice($rows, 1) as $idx => $row) {
                 $mapped = [];
@@ -160,6 +213,13 @@ class PelamarController extends Controller
 
                 $nama = trim((string) ($mapped['nama lengkap'] ?? $mapped['nama'] ?? ''));
                 if ($nama === '') {
+                    continue;
+                }
+
+                $rawNik = preg_replace('/\D+/', '', trim((string) ($mapped['nik'] ?? ''))) ?? '';
+                if (strlen($rawNik) !== 16 || Pelamar::query()->where('nik', $rawNik)->exists()) {
+                    $skippedCount++;
+
                     continue;
                 }
 
@@ -178,7 +238,7 @@ class PelamarController extends Controller
 
                 Pelamar::query()->create([
                     'kode_pelamar' => 'IMP-'.substr((string) time(), -4).'-'.($idx + 1).'-'.random_int(10, 99),
-                    'nik' => trim((string) ($mapped['nik'] ?? '321300000000000'.($idx + 1))),
+                    'nik' => $rawNik,
                     'nama' => $nama,
                     'jenis_kelamin' => str_starts_with($rawGender, 'P') ? 'P' : 'L',
                     'no_hp' => trim((string) ($mapped['nomor hp'] ?? $mapped['no hp'] ?? $mapped['no_hp'] ?? '-')),
@@ -192,14 +252,19 @@ class PelamarController extends Controller
                 $importedCount++;
             }
 
+            $msg = "Berhasil mengimpor {$importedCount} data pelamar dari Excel.";
+            if ($skippedCount > 0) {
+                $msg .= " ({$skippedCount} baris dilewati karena NIK bukan 16 digit atau sudah terdaftar).";
+            }
+
             return redirect()->route('pelamar.index')->with('alert', [
-                'type' => 'success',
-                'message' => "Berhasil mengimpor {$importedCount} data pelamar dari file Excel!",
+                'type' => $importedCount > 0 ? 'success' : 'warning',
+                'message' => $msg,
             ]);
         } catch (\Throwable $e) {
             return redirect()->route('pelamar.index')->with('alert', [
                 'type' => 'error',
-                'message' => 'Gagal membaca file Excel. Pastikan format kolom sesuai template ekspor.',
+                'message' => 'Gagal membaca file Excel. Pastikan format kolom sesuai Template Import.',
             ]);
         }
     }
@@ -207,10 +272,14 @@ class PelamarController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validatePelamar(Request $request): array
+    private function validatePelamar(Request $request, ?Pelamar $pelamar = null): array
     {
         $validated = $request->validate([
-            'nik' => ['required', 'string', 'max:20'],
+            'nik' => [
+                'required',
+                'digits:16',
+                Rule::unique('pelamars', 'nik')->ignore($pelamar?->id),
+            ],
             'nama' => ['required', 'string', 'max:120'],
             'jenis_kelamin' => ['required', 'in:L,P'],
             'no_hp' => ['nullable', 'string', 'max:25'],
@@ -220,6 +289,16 @@ class PelamarController extends Controller
             'c3_mentah' => ['required', 'numeric', 'min:0', 'max:100'],
             'c4_mentah' => ['required', 'in:S1,D3,SMA/SMK'],
             'c5_mentah' => ['required', 'numeric', 'min:0.1', 'max:200'],
+        ], [
+            'nik.required' => 'NIK wajib diisi.',
+            'nik.digits' => 'NIK harus tepat 16 digit angka (sesuai KTP/PRD).',
+            'nik.unique' => 'NIK tersebut sudah terdaftar pada data pelamar lain.',
+            'nama.required' => 'Nama lengkap pelamar wajib diisi.',
+            'c1_mentah.min' => 'Nilai ujian C1 minimal 0.',
+            'c1_mentah.max' => 'Nilai ujian C1 maksimal 100.',
+            'c3_mentah.min' => 'Nilai CAPI C3 minimal 0.',
+            'c3_mentah.max' => 'Nilai CAPI C3 maksimal 100.',
+            'c5_mentah.min' => 'Jarak domisili C5 minimal 0.1 km (proteksi pembagian nol).',
         ]);
 
         $validated['c5_mentah'] = max(0.1, (float) $validated['c5_mentah']);

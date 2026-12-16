@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pengaturan extends Model
 {
@@ -19,6 +20,10 @@ class Pengaturan extends Model
         'ketua_panitia_nama',
         'instansi',
         'alamat_instansi',
+        'status_pengesahan',
+        'disahkan_oleh',
+        'disahkan_pada',
+        'catatan_pengesahan',
     ];
 
     protected function casts(): array
@@ -27,7 +32,18 @@ class Pengaturan extends Model
             'kuota_lolos' => 'integer',
             'kuota_cadangan' => 'integer',
             'tanggal_sk' => 'date',
+            'disahkan_pada' => 'datetime',
         ];
+    }
+
+    public function pengesah(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disahkan_oleh');
+    }
+
+    public function isDisahkan(): bool
+    {
+        return $this->status_pengesahan === 'disahkan';
     }
 
     public static function current(): self

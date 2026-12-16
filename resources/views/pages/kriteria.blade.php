@@ -4,7 +4,8 @@
 
 @section('content')
 @php
-    $isSuperadmin = auth()->user()->isSuperadmin();
+    $user = auth()->user();
+    $isAdmin = $user->isAdmin();
     $criteriaColors = [
         'C1' => 'bg-blue-600',
         'C2' => 'bg-emerald-600',
@@ -16,18 +17,18 @@
 
 <div class="space-y-6 animate-fade-in pb-8">
     {{-- Role Notice Banner --}}
-    @if(!$isSuperadmin)
+    @if(!$isAdmin)
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900">
             <div class="p-2 rounded-xl bg-amber-100 text-amber-700 flex-shrink-0">
                 <x-icon name="shield-alert" class="w-5 h-5" />
             </div>
             <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="font-extrabold text-sm text-amber-950">Mode Akses: Panitia Seleksi (Read-Only)</span>
+                    <span class="font-extrabold text-sm text-amber-950">Mode Akses: {{ $user->roleLabel() }} (Read-Only)</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/80 text-amber-950">Wewenang Terbatas</span>
                 </div>
                 <p class="text-xs text-amber-800 leading-relaxed">
-                    Anda dapat meninjau bobot preferensi dan aturan konversi subkriteria. Pengubahan tingkat kepentingan (1–5) dan reset bobot hanya dapat dilakukan oleh <strong>Superadmin BPS Subang</strong>.
+                    Anda dapat meninjau bobot preferensi dan aturan konversi subkriteria. Pengubahan tingkat kepentingan (1–5) dan reset bobot hanya dapat dilakukan oleh <strong>Admin BPS Subang</strong>.
                 </p>
             </div>
         </div>
@@ -38,7 +39,7 @@
                     <x-icon name="shield-check" class="w-4 h-4" />
                 </div>
                 <p class="font-medium leading-snug">
-                    <strong class="font-bold">Mode Superadmin BPS:</strong> Hak akses penuh aktif. Ubah tingkat kepentingan (1–5) dan sistem otomatis menormalisasi bobot proporsional.
+                    <strong class="font-bold">Mode Admin BPS:</strong> Hak akses penuh aktif. Ubah tingkat kepentingan (1–5) dan sistem otomatis menormalisasi bobot proporsional.
                 </p>
             </div>
             <span class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200 flex-shrink-0 hidden sm:inline">Akses Penuh</span>
@@ -57,7 +58,7 @@
             </p>
         </div>
 
-        @if($isSuperadmin)
+        @if($isAdmin)
             <form method="POST" action="{{ route('kriteria.reset') }}">
                 @csrf
                 <button type="submit" class="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors focus-ring">
@@ -158,7 +159,7 @@
 
                     <p class="text-xs text-slate-600 leading-relaxed">{{ $c->keterangan }}</p>
 
-                    @if($isSuperadmin)
+                    @if($isAdmin)
                         <form method="POST" action="{{ route('kriteria.update', $c) }}" class="flex items-center gap-2">
                             @csrf
                             @method('PUT')
@@ -174,7 +175,7 @@
                     @else
                         <div class="w-full h-10 px-3 rounded-xl text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 flex items-center justify-center gap-1.5">
                             <x-icon name="lock" class="w-3.5 h-3.5" />
-                            <span>Terkunci (Mode Panitia)</span>
+                            <span>Terkunci (Read-Only)</span>
                         </div>
                     @endif
                 </div>
@@ -217,7 +218,7 @@
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">
-                                @if($isSuperadmin)
+                                @if($isAdmin)
                                     <form method="POST" action="{{ route('kriteria.update', $c) }}" class="inline-flex items-center gap-1.5">
                                         @csrf
                                         @method('PUT')

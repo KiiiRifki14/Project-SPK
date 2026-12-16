@@ -9,6 +9,7 @@ use App\Services\SawCalculatorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -83,21 +84,26 @@ class RankingController extends Controller
             'Tie-Breaker Aktif',
         ], null, 'A1');
 
+        $sheet->getStyle('A1:L1')->getFont()->setBold(true);
+
         foreach ($sawResult['ranking'] as $idx => $r) {
-            $sheet->fromArray([
-                $r['ranking'],
-                $r['nama'],
-                (string) $r['nik'],
-                $r['kecamatan'],
-                $r['rawApplicant']['C1'],
-                $r['rawApplicant']['C2'],
-                $r['rawApplicant']['C3'],
-                $r['rawApplicant']['pendidikan'],
-                $r['rawApplicant']['C5'],
-                number_format($r['scoreV'], 4, '.', ''),
-                $r['status'],
-                $r['isTie'] ? 'Ya' : 'Tidak',
-            ], null, 'A'.($idx + 2));
+            $rowNum = $idx + 2;
+            $sheet->setCellValue("A{$rowNum}", $r['ranking']);
+            $sheet->setCellValue("B{$rowNum}", $r['nama']);
+            $sheet->setCellValueExplicit("C{$rowNum}", (string) $r['nik'], DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$rowNum}", $r['kecamatan']);
+            $sheet->setCellValue("E{$rowNum}", $r['rawApplicant']['C1']);
+            $sheet->setCellValue("F{$rowNum}", $r['rawApplicant']['C2']);
+            $sheet->setCellValue("G{$rowNum}", $r['rawApplicant']['C3']);
+            $sheet->setCellValue("H{$rowNum}", $r['rawApplicant']['pendidikan']);
+            $sheet->setCellValue("I{$rowNum}", $r['rawApplicant']['C5']);
+            $sheet->setCellValue("J{$rowNum}", number_format($r['scoreV'], 4, '.', ''));
+            $sheet->setCellValue("K{$rowNum}", $r['status']);
+            $sheet->setCellValue("L{$rowNum}", $r['isTie'] ? 'Ya' : 'Tidak');
+        }
+
+        foreach (range('A', 'L') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
         $filename = 'Hasil_Ranking_Mitra_BPS_Subang_'.now()->format('Y-m-d').'.xlsx';

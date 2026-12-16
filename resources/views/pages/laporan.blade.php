@@ -4,7 +4,10 @@
 
 @section('content')
 @php
-    $isSuperadmin = auth()->user()->isSuperadmin();
+    $user = auth()->user();
+    $isAdmin = $user->isAdmin();
+    $isKepalaBps = $user->isKepalaBps();
+    $isDisahkan = $pengaturan->isDisahkan();
     $tanggalFormatted = $pengaturan->tanggal_sk
         ? $pengaturan->tanggal_sk->locale('id')->translatedFormat('l, d F Y')
         : now()->locale('id')->translatedFormat('l, d F Y');
@@ -27,13 +30,13 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex items-center gap-2">
-            @if($isSuperadmin)
+            @if($isAdmin)
                 <button type="button" onclick="document.getElementById('sk-settings-box').classList.toggle('hidden')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors focus-ring">
                     <x-icon name="settings" class="w-4 h-4 text-slate-500" />
                     <span>Ubah No. SK & Kop</span>
                 </button>
             @else
-                <div class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed select-none" title="Pengubahan nomor SK & kop surat hanya wewenang Superadmin BPS">
+                <div class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed select-none" title="Pengubahan nomor SK & kop surat hanya wewenang Admin BPS">
                     <x-icon name="lock" class="w-3.5 h-3.5" />
                     <span>No. SK Terkunci</span>
                 </div>
@@ -46,8 +49,78 @@
         </div>
     </div>
 
-    {{-- Form Edit Pengaturan SK (Superadmin Only, No-Print) --}}
-    @if($isSuperadmin)
+    {{-- Panel Status & Aksi Pengesahan Kepala BPS (No-Print) --}}
+    <div class="rounded-2xl border p-4 sm:p-5 space-y-4 no-print {{ $isDisahkan ? 'bg-emerald-50/90 border-emerald-200' : 'bg-amber-50/90 border-amber-200' }}">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <div class="p-2.5 rounded-xl flex-shrink-0 {{ $isDisahkan ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                    <x-icon :name="$isDisahkan ? 'shield-check' : 'award'" class="w-5 h-5" />
+                </div>
+                <div class="space-y-1 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="font-extrabold text-sm {{ $isDisahkan ? 'text-emerald-950' : 'text-amber-950' }}">
+                            Pengesahan Kepala BPS Kabupaten Subang
+                        </h3>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold {{ $isDisahkan ? 'bg-emerald-200/80 text-emerald-950' : 'bg-amber-200/80 text-amber-950' }}">
+                            {{ $isDisahkan ? 'Resmi Disahkan' : 'Draft — Menunggu Pengesahan' }}
+                        </span>
+                    </div>
+                    @if($isDisahkan)
+                        <p class="text-emerald-900">
+                            Dokumen Berita Acara telah disahkan oleh <strong>{{ $pengaturan->pengesah?->name ?? $pengaturan->kepala_bps_nama }}</strong> pada {{ $pengaturan->disahkan_pada?->locale('id')->translatedFormat('d F Y, H:i') }} WIB.
+                        </p>
+                        @if($pengaturan->catatan_pengesahan)
+                            <p class="text-emerald-950 bg-white/70 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1">
+                                <strong>Catatan Pimpinan:</strong> {{ $pengaturan->catatan_pengesahan }}
+                            </p>
+                        @endif
+                    @else
+                        <p class="text-amber-900">
+                            @if($isKepalaBps)
+                                Tinjau daftar calon mitra Lolos Utama dan Cadangan di bawah, lalu klik <strong>Sahkan Berita Acara Resmi</strong> untuk menetapkan keputusan akhir.
+                            @else
+                                Berita Acara ini masih berstatus draft sampai ditinjau dan disahkan oleh akun <strong>Kepala BPS Kabupaten Subang</strong>.
+                            @endif
+                        </p>
+                    @endif
+                </div>
+            </div>
+
+            @if($isKepalaBps && $isDisahkan)
+                <form method="POST" action="{{ route('laporan.batal_sahkan') }}" onsubmit="return confirm('Batalkan pengesahan Berita Acara dan kembalikan status dokumen ke Draft?')" class="flex-shrink-0">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 transition-colors focus-ring">
+                        <x-icon name="rotate-ccw" class="w-3.5 h-3.5" />
+                        <span>Batalkan Pengesahan</span>
+                    </button>
+                </form>
+            @endif
+        </div>
+
+        @if($isKepalaBps && !$isDisahkan)
+            <form method="POST" action="{{ route('laporan.sahkan') }}" class="pt-3 border-t border-amber-200/80 flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs">
+                @csrf
+                <div class="flex-1">
+                    <label for="catatan_pengesahan" class="block font-bold text-amber-950 mb-1">Catatan Pengesahan Pimpinan (Opsional)</label>
+                    <input
+                        type="text"
+                        id="catatan_pengesahan"
+                        name="catatan_pengesahan"
+                        maxlength="500"
+                        placeholder="Contoh: Disetujui sesuai kuota kebutuhan survei tahun berjalan"
+                        class="w-full h-10 px-3 rounded-xl border border-amber-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-bps-blue focus:outline-none"
+                    >
+                </div>
+                <button type="submit" class="h-10 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center justify-center gap-2 transition-colors focus-ring flex-shrink-0">
+                    <x-icon name="shield-check" class="w-4 h-4" />
+                    <span>Sahkan Berita Acara Resmi</span>
+                </button>
+            </form>
+        @endif
+    </div>
+
+    {{-- Form Edit Pengaturan SK (Admin Only, No-Print) --}}
+    @if($isAdmin)
         <div id="sk-settings-box" class="hidden bg-white p-5 rounded-2xl border border-bps-blue/40 space-y-3.5 no-print animate-fade-in">
             <h3 class="text-sm font-bold text-bps-navy flex items-center gap-2">
                 <x-icon name="settings" class="w-4 h-4 text-bps-blue" />
@@ -225,15 +298,34 @@
                 </div>
                 <div>
                     <p class="font-bold underline text-slate-900">{{ $pengaturan->ketua_panitia_nama }}</p>
-                    <p class="text-xs text-slate-500">Kelompok 8 D3 SI Polsub</p>
+                    <p class="text-xs text-slate-500">Ketua Panitia Seleksi Mitra</p>
                 </div>
             </div>
 
-            <div class="space-y-14">
+            <div class="flex flex-col justify-between space-y-6">
                 <div>
                     <p class="text-slate-600">Subang, {{ $tanggalSingkat }}</p>
                     <p class="font-bold text-slate-800">Kepala BPS Kabupaten Subang,</p>
                 </div>
+
+                @if($isDisahkan)
+                    <div class="mx-auto max-w-[240px] border-2 border-emerald-700 rounded-lg px-3 py-2 bg-emerald-50/40 text-emerald-900">
+                        <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Disahkan Secara Resmi</p>
+                        <p class="text-[10px] font-mono tabular-nums mt-0.5">
+                            {{ $pengaturan->disahkan_pada?->locale('id')->translatedFormat('d M Y • H:i') }} WIB
+                        </p>
+                        @if($pengaturan->catatan_pengesahan)
+                            <p class="text-[10px] italic text-emerald-800 mt-1 line-clamp-2">"{{ $pengaturan->catatan_pengesahan }}"</p>
+                        @endif
+                    </div>
+                @else
+                    <div class="py-4">
+                        <span class="no-print inline-block px-2.5 py-1 rounded border border-dashed border-amber-400 bg-amber-50 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                            Draft — Belum Disahkan
+                        </span>
+                    </div>
+                @endif
+
                 <div>
                     <p class="font-bold underline text-slate-900">{{ $pengaturan->kepala_bps_nama }}</p>
                     <p class="text-xs text-slate-600 font-mono">NIP. {{ $pengaturan->kepala_bps_nip }}</p>

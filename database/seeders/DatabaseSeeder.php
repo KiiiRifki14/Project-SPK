@@ -13,13 +13,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Akun Bawaan RBAC (Superadmin BPS & Panitia Seleksi)
+        // 1. Akun Bawaan RBAC (Admin BPS, Panitia Seleksi, Kepala BPS)
+        User::query()->where('email', 'superadmin@bpssubang.go.id')->delete();
+
         User::query()->updateOrCreate(
-            ['email' => 'superadmin@bpssubang.go.id'],
+            ['email' => 'admin@bpssubang.go.id'],
             [
                 'name' => 'Muhammad Rifki Hermaulana',
-                'role' => 'superadmin',
-                'jabatan' => 'Superadmin BPS Kab. Subang',
+                'role' => 'admin',
+                'jabatan' => 'Admin Sistem BPS Kab. Subang',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ]
@@ -31,6 +33,17 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Panitia Seleksi Mitra',
                 'role' => 'panitia',
                 'jabatan' => 'Panitia Seleksi Rekrutmen (D3 SI Polsub)',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        User::query()->updateOrCreate(
+            ['email' => 'kepala@bpssubang.go.id'],
+            [
+                'name' => 'Ir. H. Dedi Suryadi, M.M.',
+                'role' => 'kepala_bps',
+                'jabatan' => 'Kepala BPS Kabupaten Subang',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ]

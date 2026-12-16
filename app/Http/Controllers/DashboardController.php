@@ -18,6 +18,7 @@ class DashboardController extends Controller
         $pelamar = Pelamar::query()->orderBy('id')->get();
         $kriteria = Kriteria::query()->orderBy('kode')->get();
         $pengaturan = Pengaturan::current();
+        $pengaturan->load('pengesah');
 
         $sawResult = $this->sawService->calculate(
             $pelamar,

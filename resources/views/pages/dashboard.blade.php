@@ -4,6 +4,9 @@
 
 @section('content')
 @php
+    $user = auth()->user();
+    $isKepalaBps = $user && $user->isKepalaBps();
+    $isDisahkan = $pengaturan->isDisahkan();
     $totalPelamar = $pelamar->count();
     $kuotaLolos = $pengaturan->kuota_lolos;
     $kuotaCadangan = $pengaturan->kuota_cadangan;
@@ -44,11 +47,43 @@
                 </a>
                 <a href="{{ route('laporan.index') }}" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-blue-100 hover:text-white hover:bg-white/10 transition-colors focus-ring">
                     <x-icon name="printer" class="w-4 h-4" />
-                    <span>Pratinjau Berita Acara</span>
+                    <span>{{ $isKepalaBps ? 'Tinjau & Sahkan Berita Acara' : 'Pratinjau Berita Acara' }}</span>
                     <x-icon name="arrow-right" class="w-3.5 h-3.5" />
                 </a>
             </div>
         </div>
+    </div>
+
+    {{-- Status Pengesahan Berita Acara SK --}}
+    <div class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 {{ $isDisahkan ? 'bg-emerald-50/90 border-emerald-200' : 'bg-amber-50/90 border-amber-200' }}">
+        <div class="flex items-start gap-3">
+            <div class="p-2.5 rounded-xl flex-shrink-0 {{ $isDisahkan ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                <x-icon :name="$isDisahkan ? 'shield-check' : 'shield-alert'" class="w-5 h-5" />
+            </div>
+            <div class="space-y-1 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-sm {{ $isDisahkan ? 'text-emerald-950' : 'text-amber-950' }}">
+                        Status Berita Acara SK ({{ $pengaturan->nomor_sk }})
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold {{ $isDisahkan ? 'bg-emerald-200/80 text-emerald-950' : 'bg-amber-200/80 text-amber-950' }}">
+                        {{ $isDisahkan ? 'Resmi Disahkan' : 'Draft — Menunggu Pengesahan Kepala BPS' }}
+                    </span>
+                </div>
+                @if($isDisahkan)
+                    <p class="text-emerald-900">
+                        Disahkan oleh <strong>{{ $pengaturan->pengesah?->name ?? $pengaturan->kepala_bps_nama }}</strong> pada {{ $pengaturan->disahkan_pada?->locale('id')->translatedFormat('d F Y, H:i') }} WIB.
+                    </p>
+                @else
+                    <p class="text-amber-900">
+                        Dokumen hasil seleksi masih berstatus draft dan memerlukan peninjauan serta pengesahan resmi dari <strong>Kepala BPS Kabupaten Subang</strong>.
+                    </p>
+                @endif
+            </div>
+        </div>
+        <a href="{{ route('laporan.index') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold flex-shrink-0 transition-colors focus-ring {{ $isDisahkan ? 'bg-emerald-700 hover:bg-emerald-800 text-white' : 'bg-bps-navy hover:bg-bps-navy-light text-white' }}">
+            <x-icon :name="$isKepalaBps ? 'award' : 'printer'" class="w-4 h-4" />
+            <span>{{ $isKepalaBps ? ($isDisahkan ? 'Lihat Dokumen Sah' : 'Tinjau & Sahkan Berita Acara') : 'Buka Berita Acara' }}</span>
+        </a>
     </div>
 
     {{-- 4 KPI Stat Cards --}}

@@ -3,6 +3,13 @@
 @section('title', 'Data Pelamar')
 
 @section('content')
+@php
+    $canManagePelamar = auth()->user()->hasRole('admin', 'panitia');
+    $reopenModal = $canManagePelamar && $errors->any() && old('_form_mode') !== null;
+    $reopenMode = old('_form_mode', 'create');
+    $reopenEditId = old('_edit_id');
+@endphp
+
 <div class="space-y-5 animate-fade-in pb-8">
     {{-- Header & Action Toolbar --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -12,38 +19,50 @@
                 <span>Manajemen Data Calon Mitra Statistik</span>
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-                Kelola data mentah pelamar BPS Kabupaten Subang (C1–C5), serta fitur impor dan ekspor Excel (.xlsx).
+                Kelola data mentah pelamar BPS Kabupaten Subang (C1–C5), serta fitur unduh template, impor, dan ekspor Excel (.xlsx).
             </p>
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-            <button type="button" onclick="openPelamarModal()" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-bps-navy text-white hover:bg-bps-navy-light transition-colors focus-ring">
-                <x-icon name="user-plus" class="w-4 h-4 text-bps-blue" />
-                <span>Tambah Pelamar</span>
-            </button>
-
-            <a href="{{ route('pelamar.export') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors focus-ring">
-                <x-icon name="download" class="w-4 h-4 text-emerald-600" />
-                <span>Export Excel</span>
-            </a>
-
-            <form method="POST" action="{{ route('pelamar.import') }}" enctype="multipart/form-data" id="import-excel-form" class="inline">
-                @csrf
-                <input type="file" name="excel_file" id="excel_file_input" accept=".xlsx,.xls,.csv" class="hidden" onchange="document.getElementById('import-excel-form').submit()">
-                <button type="button" onclick="document.getElementById('excel_file_input').click()" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-bps-navy bg-white hover:bg-slate-50 border border-slate-200 transition-colors focus-ring">
-                    <x-icon name="upload" class="w-4 h-4 text-bps-blue" />
-                    <span>Import Excel</span>
+            @if($canManagePelamar)
+                <button type="button" onclick="openPelamarModal()" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-bps-navy text-white hover:bg-bps-navy-light transition-colors focus-ring">
+                    <x-icon name="user-plus" class="w-4 h-4 text-bps-blue" />
+                    <span>Tambah Pelamar</span>
                 </button>
-            </form>
+
+                <a href="{{ route('pelamar.template') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors focus-ring" title="Unduh template Excel format impor pelamar">
+                    <x-icon name="download" class="w-4 h-4 text-slate-500" />
+                    <span>Template Excel</span>
+                </a>
+
+                <form method="POST" action="{{ route('pelamar.import') }}" enctype="multipart/form-data" id="import-excel-form" class="inline">
+                    @csrf
+                    <input type="file" name="excel_file" id="excel_file_input" accept=".xlsx,.xls,.csv" class="hidden" onchange="document.getElementById('import-excel-form').submit()">
+                    <button type="button" onclick="document.getElementById('excel_file_input').click()" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-bps-navy bg-white hover:bg-slate-50 border border-slate-200 transition-colors focus-ring">
+                        <x-icon name="upload" class="w-4 h-4 text-bps-blue" />
+                        <span>Import Excel</span>
+                    </button>
+                </form>
+
+                <a href="{{ route('pelamar.export') }}" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors focus-ring">
+                    <x-icon name="download" class="w-4 h-4 text-emerald-600" />
+                    <span>Export Excel</span>
+                </a>
+            @else
+                <div class="col-span-2 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl text-amber-900 bg-amber-50 border border-amber-200">
+                    <x-icon name="lock" class="w-3.5 h-3.5 text-amber-700" />
+                    <span>Mode Tinjauan Read-Only</span>
+                </div>
+            @endif
         </div>
     </div>
 
-    {{-- Validation Errors --}}
-    @if($errors->any())
+    {{-- File Upload / General Validation Errors (outside modal) --}}
+    @if($errors->any() && !$reopenModal)
         <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
             <p class="font-bold flex items-center gap-1.5">
                 <x-icon name="x-circle" class="w-4 h-4 text-rose-600" />
-                <span>Periksa kembali data yang diinputkan:</span>
+                <span>Periksa kembali berkas yang diunggah:</span>
             </p>
             <ul class="list-disc pl-6">
                 @foreach($errors->all() as $err)
@@ -128,20 +147,22 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-1">
-                        <button type="button" onclick='openPelamarModal(@json($p))' class="flex-1 h-9 rounded-xl text-xs font-bold text-bps-navy bg-blue-50 hover:bg-blue-100 border border-blue-200 inline-flex items-center justify-center gap-1.5">
-                            <x-icon name="edit" class="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                        </button>
-                        <form method="POST" action="{{ route('pelamar.destroy', $p) }}" onsubmit="return confirm('Hapus data pelamar {{ addslashes($p->nama) }}?')" class="flex-1">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="w-full h-9 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 inline-flex items-center justify-center gap-1.5">
-                                <x-icon name="trash" class="w-3.5 h-3.5" />
-                                <span>Hapus</span>
+                    @if($canManagePelamar)
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="button" onclick='openPelamarModal(@json($p))' class="flex-1 h-9 rounded-xl text-xs font-bold text-bps-navy bg-blue-50 hover:bg-blue-100 border border-blue-200 inline-flex items-center justify-center gap-1.5">
+                                <x-icon name="edit" class="w-3.5 h-3.5" />
+                                <span>Edit</span>
                             </button>
-                        </form>
-                    </div>
+                            <form method="POST" action="{{ route('pelamar.destroy', $p) }}" onsubmit="return confirm('Hapus data pelamar {{ addslashes($p->nama) }}?')" class="flex-1">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="w-full h-9 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 inline-flex items-center justify-center gap-1.5">
+                                    <x-icon name="trash" class="w-3.5 h-3.5" />
+                                    <span>Hapus</span>
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             @empty
                 <div class="p-8 text-center text-xs text-slate-400">
@@ -163,7 +184,9 @@
                         <th class="py-3 px-3 text-right">C3 CAPI</th>
                         <th class="py-3 px-3 text-center">C4 Pendidikan</th>
                         <th class="py-3 px-3 text-right">C5 Jarak</th>
-                        <th class="py-3 px-4 text-center w-36">Aksi</th>
+                        @if($canManagePelamar)
+                            <th class="py-3 px-4 text-center w-36">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -191,29 +214,31 @@
                                 </span>
                             </td>
                             <td class="py-3 px-3 text-right font-mono font-bold text-amber-700 tabular-nums">{{ $p->c5_mentah }} km</td>
-                            <td class="py-3 px-4 text-center">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <button
-                                        type="button"
-                                        onclick='openPelamarModal(@json($p))'
-                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-bps-navy bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors focus-ring"
-                                    >
-                                        <x-icon name="edit" class="w-3.5 h-3.5" />
-                                        <span>Edit</span>
-                                    </button>
-                                    <form method="POST" action="{{ route('pelamar.destroy', $p) }}" onsubmit="return confirm('Hapus data pelamar {{ addslashes($p->nama) }}?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" aria-label="Hapus {{ $p->nama }}" class="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors focus-ring">
-                                            <x-icon name="trash" class="w-3.5 h-3.5" />
+                            @if($canManagePelamar)
+                                <td class="py-3 px-4 text-center">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onclick='openPelamarModal(@json($p))'
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-bps-navy bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors focus-ring"
+                                        >
+                                            <x-icon name="edit" class="w-3.5 h-3.5" />
+                                            <span>Edit</span>
                                         </button>
-                                    </form>
-                                </div>
-                            </td>
+                                        <form method="POST" action="{{ route('pelamar.destroy', $p) }}" onsubmit="return confirm('Hapus data pelamar {{ addslashes($p->nama) }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" aria-label="Hapus {{ $p->nama }}" class="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors focus-ring">
+                                                <x-icon name="trash" class="w-3.5 h-3.5" />
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-10 text-center text-slate-400 text-xs">
+                            <td colspan="{{ $canManagePelamar ? 9 : 8 }}" class="py-10 text-center text-slate-400 text-xs">
                                 Tidak ada data pelamar ditemukan. Tambahkan pelamar baru atau klik "Muat Sampel" di navbar.
                             </td>
                         </tr>
@@ -225,11 +250,14 @@
 </div>
 
 {{-- Modal Tambah / Edit Pelamar --}}
-<div id="pelamar-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px] overflow-y-auto">
+@if($canManagePelamar)
+<div id="pelamar-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 {{ $reopenModal ? 'flex' : 'hidden' }} items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px] overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-4 animate-fade-in my-auto">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-                <h3 id="pelamar-modal-title" class="text-base font-extrabold text-bps-navy">Tambah Calon Mitra Baru</h3>
+                <h3 id="pelamar-modal-title" class="text-base font-extrabold text-bps-navy">
+                    {{ $reopenMode === 'edit' ? 'Edit Data Calon Mitra' : 'Tambah Calon Mitra Baru' }}
+                </h3>
                 <p class="text-xs text-slate-500 mt-0.5">Masukkan nilai mentah asli — sistem otomatis mengonversi ke skala crisp 1–5 saat kalkulasi SAW.</p>
             </div>
             <button type="button" onclick="closePelamarModal()" aria-label="Tutup form" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -237,35 +265,56 @@
             </button>
         </div>
 
-        <form id="pelamar-form" method="POST" action="{{ route('pelamar.store') }}" class="space-y-4">
+        @if($reopenModal)
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                <p class="font-bold flex items-center gap-1.5">
+                    <x-icon name="x-circle" class="w-4 h-4 text-rose-600" />
+                    <span>Gagal menyimpan, perbaiki data berikut:</span>
+                </p>
+                <ul class="list-disc pl-6">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form
+            id="pelamar-form"
+            method="POST"
+            action="{{ $reopenMode === 'edit' && $reopenEditId ? route('pelamar.update', ['pelamar' => $reopenEditId]) : route('pelamar.store') }}"
+            class="space-y-4"
+        >
             @csrf
-            <input type="hidden" name="_method" id="pelamar-form-method" value="POST">
+            <input type="hidden" name="_method" id="pelamar-form-method" value="{{ $reopenMode === 'edit' ? 'PUT' : 'POST' }}">
+            <input type="hidden" name="_form_mode" id="pelamar-form-mode" value="{{ $reopenMode }}">
+            <input type="hidden" name="_edit_id" id="pelamar-edit-id" value="{{ $reopenEditId }}">
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                 <div>
                     <label for="field-nama" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                    <input type="text" name="nama" id="field-nama" required class="w-full h-10 px-3 rounded-xl border border-slate-300 focus:border-bps-blue focus:outline-none">
+                    <input type="text" name="nama" id="field-nama" value="{{ old('nama') }}" placeholder="Nama sesuai KTP" required class="w-full h-10 px-3 rounded-xl border border-slate-300 placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                 </div>
                 <div>
-                    <label for="field-nik" class="block font-bold text-slate-700 mb-1">NIK (16 Digit) *</label>
-                    <input type="text" name="nik" id="field-nik" required maxlength="20" class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono focus:border-bps-blue focus:outline-none">
+                    <label for="field-nik" class="block font-bold text-slate-700 mb-1">NIK (Tepat 16 Digit Angka) *</label>
+                    <input type="text" name="nik" id="field-nik" value="{{ old('nik') }}" placeholder="3213xxxxxxxxxxxx" required minlength="16" maxlength="16" pattern="\d{16}" inputmode="numeric" title="Masukkan tepat 16 digit angka NIK KTP" class="w-full h-10 px-3 rounded-xl border {{ $errors->has('nik') ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300' }} font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                 </div>
                 <div>
                     <label for="field-jk" class="block font-bold text-slate-700 mb-1">Jenis Kelamin *</label>
                     <select name="jenis_kelamin" id="field-jk" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white focus:border-bps-blue focus:outline-none">
-                        <option value="L">Laki-laki (L)</option>
-                        <option value="P">Perempuan (P)</option>
+                        <option value="L" @selected(old('jenis_kelamin', 'L') === 'L')>Laki-laki (L)</option>
+                        <option value="P" @selected(old('jenis_kelamin') === 'P')>Perempuan (P)</option>
                     </select>
                 </div>
                 <div>
                     <label for="field-hp" class="block font-bold text-slate-700 mb-1">Nomor HP / WhatsApp</label>
-                    <input type="text" name="no_hp" id="field-hp" class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono focus:border-bps-blue focus:outline-none">
+                    <input type="text" name="no_hp" id="field-hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx" class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                 </div>
                 <div>
                     <label for="field-kecamatan" class="block font-bold text-slate-700 mb-1">Kecamatan Domisili *</label>
                     <select name="kecamatan" id="field-kecamatan" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white focus:border-bps-blue focus:outline-none">
                         @foreach($kecamatanList as $kec)
-                            <option value="{{ $kec }}">{{ $kec }}</option>
+                            <option value="{{ $kec }}" @selected(old('kecamatan', 'Subang Kota') === $kec)>{{ $kec }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -273,7 +322,7 @@
                     <label for="field-c4" class="block font-bold text-slate-700 mb-1">C4: Pendidikan Terakhir *</label>
                     <select name="c4_mentah" id="field-c4" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white focus:border-bps-blue focus:outline-none">
                         @foreach($pendidikanOptions as $opt)
-                            <option value="{{ $opt['value'] }}">{{ $opt['label'] }} (Crisp {{ $opt['crisp'] }})</option>
+                            <option value="{{ $opt['value'] }}" @selected(old('c4_mentah', 'S1') === $opt['value'])>{{ $opt['label'] }} (Crisp {{ $opt['crisp'] }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -283,20 +332,20 @@
                 <p class="text-[11px] font-bold uppercase tracking-wider text-bps-blue-dark mb-2.5">Parameter Nilai Mentah SAW (C1, C2, C3, C5)</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                        <label for="field-c1" class="block font-bold text-slate-700 mb-1">C1: Ujian (0–100)</label>
-                        <input type="number" step="0.1" min="0" max="100" name="c1_mentah" id="field-c1" value="80" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono focus:border-bps-blue focus:outline-none">
+                        <label for="field-c1" class="block font-bold text-slate-700 mb-1">C1: Ujian (0–100) *</label>
+                        <input type="number" step="0.1" min="0" max="100" name="c1_mentah" id="field-c1" value="{{ old('c1_mentah') }}" placeholder="Contoh: 85" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                     </div>
                     <div>
-                        <label for="field-c2" class="block font-bold text-slate-700 mb-1">C2: Survei (Kali)</label>
-                        <input type="number" step="1" min="0" max="50" name="c2_mentah" id="field-c2" value="2" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono focus:border-bps-blue focus:outline-none">
+                        <label for="field-c2" class="block font-bold text-slate-700 mb-1">C2: Survei (Kali) *</label>
+                        <input type="number" step="1" min="0" max="50" name="c2_mentah" id="field-c2" value="{{ old('c2_mentah') }}" placeholder="Contoh: 2" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                     </div>
                     <div>
-                        <label for="field-c3" class="block font-bold text-slate-700 mb-1">C3: CAPI (0–100)</label>
-                        <input type="number" step="0.1" min="0" max="100" name="c3_mentah" id="field-c3" value="85" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono focus:border-bps-blue focus:outline-none">
+                        <label for="field-c3" class="block font-bold text-slate-700 mb-1">C3: CAPI (0–100) *</label>
+                        <input type="number" step="0.1" min="0" max="100" name="c3_mentah" id="field-c3" value="{{ old('c3_mentah') }}" placeholder="Contoh: 88" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                     </div>
                     <div>
                         <label for="field-c5" class="block font-bold text-amber-800 mb-1">C5: Jarak (KM) *</label>
-                        <input type="number" step="0.1" min="0.1" max="200" name="c5_mentah" id="field-c5" value="3.5" required class="w-full h-10 px-3 rounded-xl border border-amber-300 bg-amber-50/40 font-mono focus:border-bps-blue focus:outline-none">
+                        <input type="number" step="0.1" min="0.1" max="200" name="c5_mentah" id="field-c5" value="{{ old('c5_mentah') }}" placeholder="Min. 0.1" required class="w-full h-10 px-3 rounded-xl border border-amber-300 bg-amber-50/40 font-mono placeholder:text-slate-400 focus:border-bps-blue focus:outline-none">
                     </div>
                 </div>
             </div>
@@ -310,6 +359,7 @@
         </form>
     </div>
 </div>
+@endif
 @endsection
 
 @push('scripts')
@@ -321,31 +371,42 @@
         const modal = document.getElementById('pelamar-modal');
         const form = document.getElementById('pelamar-form');
         const methodInput = document.getElementById('pelamar-form-method');
+        const modeInput = document.getElementById('pelamar-form-mode');
+        const editIdInput = document.getElementById('pelamar-edit-id');
         const title = document.getElementById('pelamar-modal-title');
 
         if (pelamar) {
             title.textContent = 'Edit Data Calon Mitra: ' + pelamar.nama;
             form.action = updateUrlTemplate.replace('__ID__', pelamar.id);
             methodInput.value = 'PUT';
+            modeInput.value = 'edit';
+            editIdInput.value = pelamar.id;
             document.getElementById('field-nama').value = pelamar.nama ?? '';
             document.getElementById('field-nik').value = pelamar.nik ?? '';
             document.getElementById('field-jk').value = pelamar.jenis_kelamin ?? 'L';
             document.getElementById('field-hp').value = pelamar.no_hp ?? '';
             document.getElementById('field-kecamatan').value = pelamar.kecamatan ?? 'Subang Kota';
             document.getElementById('field-c4').value = pelamar.c4_mentah ?? 'S1';
-            document.getElementById('field-c1').value = pelamar.c1_mentah ?? 80;
-            document.getElementById('field-c2').value = pelamar.c2_mentah ?? 2;
-            document.getElementById('field-c3').value = pelamar.c3_mentah ?? 85;
-            document.getElementById('field-c5').value = pelamar.c5_mentah ?? 3.5;
+            document.getElementById('field-c1').value = pelamar.c1_mentah ?? '';
+            document.getElementById('field-c2').value = pelamar.c2_mentah ?? '';
+            document.getElementById('field-c3').value = pelamar.c3_mentah ?? '';
+            document.getElementById('field-c5').value = pelamar.c5_mentah ?? '';
         } else {
             title.textContent = 'Tambah Calon Mitra Baru';
             form.action = storeUrl;
             methodInput.value = 'POST';
-            form.reset();
-            document.getElementById('field-c1').value = 80;
-            document.getElementById('field-c2').value = 2;
-            document.getElementById('field-c3').value = 85;
-            document.getElementById('field-c5').value = 3.5;
+            modeInput.value = 'create';
+            editIdInput.value = '';
+            document.getElementById('field-nama').value = '';
+            document.getElementById('field-nik').value = '';
+            document.getElementById('field-jk').value = 'L';
+            document.getElementById('field-hp').value = '';
+            document.getElementById('field-kecamatan').value = 'Subang Kota';
+            document.getElementById('field-c4').value = 'S1';
+            document.getElementById('field-c1').value = '';
+            document.getElementById('field-c2').value = '';
+            document.getElementById('field-c3').value = '';
+            document.getElementById('field-c5').value = '';
         }
 
         modal.classList.remove('hidden');

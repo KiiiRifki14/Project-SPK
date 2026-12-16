@@ -4,6 +4,7 @@
 
 @section('content')
 @php
+    $canEditKuota = auth()->user()->hasRole('admin', 'panitia');
     $ranking = $sawResult['ranking'] ?? [];
     $summary = $sawResult['summary'] ?? [];
     $kuotaLolos = $pengaturan->kuota_lolos;
@@ -36,83 +37,124 @@
     </div>
 
     {{-- Kontrol Kuota Dinamis --}}
-    <form method="POST" action="{{ route('ranking.kuota') }}" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">Pengaturan Alokasi Kuota Seleksi</h3>
-                <p class="text-xs text-slate-500">Atur jumlah kuota Mitra Lolos Utama dan Cadangan untuk penetapan status otomatis</p>
-            </div>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-bps-navy hover:bg-bps-navy-light text-white text-xs font-bold transition-colors focus-ring">
-                <x-icon name="check" class="w-4 h-4" />
-                <span>Terapkan Perubahan Kuota</span>
-            </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5">
-                        <x-icon name="check-circle" class="w-4 h-4 text-emerald-600" />
-                        <span>Kuota Lolos</span>
-                    </span>
-                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 font-bold text-emerald-800 tabular-nums">
-                        {{ $summary['totalLolos'] ?? 0 }} Orang
-                    </span>
+    @if($canEditKuota)
+        <form id="kuota-form" method="POST" action="{{ route('ranking.kuota') }}" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+            @csrf
+            @method('PUT')
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Pengaturan Alokasi Kuota Seleksi</h3>
+                    <p class="text-xs text-slate-500">Klik tombol + / - untuk langsung memperbarui status kelulusan otomatis</p>
                 </div>
-                <div class="flex items-center gap-2.5">
-                    <div class="inline-flex items-center border border-emerald-300 rounded-xl overflow-hidden bg-white">
-                        <button type="button" onclick="stepInput('kuota_lolos', -1, 1)" aria-label="Kurangi kuota lolos" class="w-9 h-9 flex items-center justify-center text-emerald-700 hover:bg-emerald-50">
-                            <x-icon name="minus" class="w-3.5 h-3.5" />
-                        </button>
-                        <input type="number" id="kuota_lolos" name="kuota_lolos" min="1" max="500" value="{{ $kuotaLolos }}" class="w-12 h-9 text-sm font-extrabold text-emerald-900 text-center font-mono focus:outline-none tabular-nums">
-                        <button type="button" onclick="stepInput('kuota_lolos', 1, 1)" aria-label="Tambah kuota lolos" class="w-9 h-9 flex items-center justify-center text-emerald-700 hover:bg-emerald-50">
-                            <x-icon name="plus" class="w-3.5 h-3.5" />
-                        </button>
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-bps-navy hover:bg-bps-navy-light text-white text-xs font-bold transition-colors focus-ring">
+                    <x-icon name="check" class="w-4 h-4" />
+                    <span>Simpan Kuota</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5">
+                            <x-icon name="check-circle" class="w-4 h-4 text-emerald-600" />
+                            <span>Kuota Lolos</span>
+                        </span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 font-bold text-emerald-800 tabular-nums">
+                            {{ $summary['totalLolos'] ?? 0 }} Orang
+                        </span>
                     </div>
-                    <span class="text-xs text-slate-600">Rank #1 s.d. #{{ $kuotaLolos }}</span>
-                </div>
-            </div>
-
-            <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-amber-900 inline-flex items-center gap-1.5">
-                        <x-icon name="trending-up" class="w-4 h-4 text-amber-600" />
-                        <span>Kuota Cadangan</span>
-                    </span>
-                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 font-bold text-amber-800 tabular-nums">
-                        {{ $summary['totalCadangan'] ?? 0 }} Orang
-                    </span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <div class="inline-flex items-center border border-amber-300 rounded-xl overflow-hidden bg-white">
-                        <button type="button" onclick="stepInput('kuota_cadangan', -1, 0)" aria-label="Kurangi kuota cadangan" class="w-9 h-9 flex items-center justify-center text-amber-700 hover:bg-amber-50">
-                            <x-icon name="minus" class="w-3.5 h-3.5" />
-                        </button>
-                        <input type="number" id="kuota_cadangan" name="kuota_cadangan" min="0" max="500" value="{{ $kuotaCadangan }}" class="w-12 h-9 text-sm font-extrabold text-amber-900 text-center font-mono focus:outline-none tabular-nums">
-                        <button type="button" onclick="stepInput('kuota_cadangan', 1, 0)" aria-label="Tambah kuota cadangan" class="w-9 h-9 flex items-center justify-center text-amber-700 hover:bg-amber-50">
-                            <x-icon name="plus" class="w-3.5 h-3.5" />
-                        </button>
+                    <div class="flex items-center gap-2.5">
+                        <div class="inline-flex items-center border border-emerald-300 rounded-xl overflow-hidden bg-white">
+                            <button type="button" onclick="stepInput('kuota_lolos', -1, 1)" aria-label="Kurangi kuota lolos" class="w-9 h-9 flex items-center justify-center text-emerald-700 hover:bg-emerald-50">
+                                <x-icon name="minus" class="w-3.5 h-3.5" />
+                            </button>
+                            <input type="number" id="kuota_lolos" name="kuota_lolos" min="1" max="500" value="{{ $kuotaLolos }}" class="w-12 h-9 text-sm font-extrabold text-emerald-900 text-center font-mono focus:outline-none tabular-nums">
+                            <button type="button" onclick="stepInput('kuota_lolos', 1, 1)" aria-label="Tambah kuota lolos" class="w-9 h-9 flex items-center justify-center text-emerald-700 hover:bg-emerald-50">
+                                <x-icon name="plus" class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                        <span class="text-xs text-slate-600">Rank #1 s.d. #{{ $kuotaLolos }}</span>
                     </div>
-                    <span class="text-xs text-slate-600">Rank #{{ $kuotaLolos + 1 }} s.d. #{{ $kuotaLolos + $kuotaCadangan }}</span>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-900 inline-flex items-center gap-1.5">
+                            <x-icon name="trending-up" class="w-4 h-4 text-amber-600" />
+                            <span>Kuota Cadangan</span>
+                        </span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 font-bold text-amber-800 tabular-nums">
+                            {{ $summary['totalCadangan'] ?? 0 }} Orang
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="inline-flex items-center border border-amber-300 rounded-xl overflow-hidden bg-white">
+                            <button type="button" onclick="stepInput('kuota_cadangan', -1, 0)" aria-label="Kurangi kuota cadangan" class="w-9 h-9 flex items-center justify-center text-amber-700 hover:bg-amber-50">
+                                <x-icon name="minus" class="w-3.5 h-3.5" />
+                            </button>
+                            <input type="number" id="kuota_cadangan" name="kuota_cadangan" min="0" max="500" value="{{ $kuotaCadangan }}" class="w-12 h-9 text-sm font-extrabold text-amber-900 text-center font-mono focus:outline-none tabular-nums">
+                            <button type="button" onclick="stepInput('kuota_cadangan', 1, 0)" aria-label="Tambah kuota cadangan" class="w-9 h-9 flex items-center justify-center text-amber-700 hover:bg-amber-50">
+                                <x-icon name="plus" class="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                        <span class="text-xs text-slate-600">Rank #{{ $kuotaLolos + 1 }} s.d. #{{ $kuotaLolos + $kuotaCadangan }}</span>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5">
+                            <x-icon name="x-circle" class="w-4 h-4 text-slate-400" />
+                            <span>Tidak Lolos</span>
+                        </span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/80 font-bold text-slate-700 tabular-nums">
+                            {{ $summary['totalTidakLolos'] ?? 0 }} Orang
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">
+                        Peringkat #{{ $kuotaLolos + $kuotaCadangan + 1 }} ke bawah belum memenuhi kuota.
+                    </p>
                 </div>
             </div>
-
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5">
-                        <x-icon name="x-circle" class="w-4 h-4 text-slate-400" />
-                        <span>Tidak Lolos</span>
-                    </span>
-                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/80 font-bold text-slate-700 tabular-nums">
-                        {{ $summary['totalTidakLolos'] ?? 0 }} Orang
-                    </span>
+        </form>
+    @else
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Ringkasan Alokasi Kuota Seleksi</h3>
+                    <p class="text-xs text-slate-500">Kuota ditetapkan oleh Panitia / Admin BPS. Anda meninjau hasil akhir untuk pengesahan SK.</p>
                 </div>
-                <p class="text-xs text-slate-500 mt-2">
-                    Peringkat #{{ $kuotaLolos + $kuotaCadangan + 1 }} ke bawah belum memenuhi kuota.
-                </p>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                    <x-icon name="award" class="w-3.5 h-3.5 text-amber-600" />
+                    <span>Mode Tinjauan Pimpinan</span>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-emerald-900 block">Kuota Lolos</span>
+                        <span class="text-[11px] text-slate-600">Rank #1 s.d. #{{ $kuotaLolos }}</span>
+                    </div>
+                    <span class="text-lg font-extrabold text-emerald-800 font-mono tabular-nums">{{ $summary['totalLolos'] ?? 0 }} Orang</span>
+                </div>
+                <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-amber-900 block">Kuota Cadangan</span>
+                        <span class="text-[11px] text-slate-600">Rank #{{ $kuotaLolos + 1 }} s.d. #{{ $kuotaLolos + $kuotaCadangan }}</span>
+                    </div>
+                    <span class="text-lg font-extrabold text-amber-800 font-mono tabular-nums">{{ $summary['totalCadangan'] ?? 0 }} Orang</span>
+                </div>
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-700 block">Tidak Lolos</span>
+                        <span class="text-[11px] text-slate-500">Rank #{{ $kuotaLolos + $kuotaCadangan + 1 }} ke bawah</span>
+                    </div>
+                    <span class="text-lg font-extrabold text-slate-700 font-mono tabular-nums">{{ $summary['totalTidakLolos'] ?? 0 }} Orang</span>
+                </div>
             </div>
         </div>
-    </form>
+    @endif
 
     {{-- Leaderboard --}}
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -228,7 +270,11 @@
     function stepInput(id, delta, minVal) {
         const el = document.getElementById(id);
         const current = parseInt(el.value || '0', 10);
-        el.value = Math.max(minVal, current + delta);
+        const nextVal = Math.max(minVal, current + delta);
+        if (nextVal !== current) {
+            el.value = nextVal;
+            document.getElementById('kuota-form').submit();
+        }
     }
 </script>
 @endpush

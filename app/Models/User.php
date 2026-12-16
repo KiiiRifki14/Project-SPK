@@ -24,9 +24,9 @@ class User extends Authenticatable
         ];
     }
 
-    public function isSuperadmin(): bool
+    public function isAdmin(): bool
     {
-        return $this->role === 'superadmin';
+        return $this->role === 'admin';
     }
 
     public function isPanitia(): bool
@@ -34,9 +34,23 @@ class User extends Authenticatable
         return $this->role === 'panitia';
     }
 
+    public function isKepalaBps(): bool
+    {
+        return $this->role === 'kepala_bps';
+    }
+
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
     public function roleLabel(): string
     {
-        return $this->isSuperadmin() ? 'Superadmin BPS Subang' : 'Panitia Seleksi';
+        return match ($this->role) {
+            'admin' => 'Admin BPS Subang',
+            'kepala_bps' => 'Kepala BPS Subang',
+            default => 'Panitia Seleksi',
+        };
     }
 
     public function initials(): string

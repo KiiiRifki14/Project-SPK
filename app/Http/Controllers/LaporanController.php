@@ -19,6 +19,7 @@ class LaporanController extends Controller
         $pelamar = Pelamar::query()->orderBy('id')->get();
         $kriteria = Kriteria::query()->orderBy('kode')->get();
         $pengaturan = Pengaturan::current();
+        $pengaturan->load('pengesah');
 
         $sawResult = $this->sawService->calculate(
             $pelamar,
@@ -52,6 +53,40 @@ class LaporanController extends Controller
         return redirect()->route('laporan.index')->with('alert', [
             'type' => 'success',
             'message' => 'Pengaturan surat berita acara resmi BPS Subang berhasil diperbarui!',
+        ]);
+    }
+
+    public function sahkan(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'catatan_pengesahan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        Pengaturan::current()->update([
+            'status_pengesahan' => 'disahkan',
+            'disahkan_oleh' => $request->user()->id,
+            'disahkan_pada' => now(),
+            'catatan_pengesahan' => $validated['catatan_pengesahan'] ?? null,
+        ]);
+
+        return redirect()->route('laporan.index')->with('alert', [
+            'type' => 'success',
+            'message' => 'Berita Acara Penetapan Mitra Statistik telah resmi disahkan oleh Kepala BPS Kabupaten Subang.',
+        ]);
+    }
+
+    public function batalkanPengesahan(): RedirectResponse
+    {
+        Pengaturan::current()->update([
+            'status_pengesahan' => 'draft',
+            'disahkan_oleh' => null,
+            'disahkan_pada' => null,
+            'catatan_pengesahan' => null,
+        ]);
+
+        return redirect()->route('laporan.index')->with('alert', [
+            'type' => 'warning',
+            'message' => 'Pengesahan Berita Acara dibatalkan. Status dokumen kembali menjadi Draft.',
         ]);
     }
 }
